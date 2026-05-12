@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(/home/sdk/works/claude/test1/**)",
+      "Write(/home/sdk/works/claude/test1/**)",
+      "Bash(/home/sdk/works/claude/test1/**)"
+    ]
+  }
+}

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>五子棋</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .game-info {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 20px;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .status {
+      padding: 10px 20px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 8px;
+      backdrop-filter: blur(5px);
+    }
+
+    .current-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .piece-preview {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+    }
+
+    .piece-preview.black {
+      background: #1a1a1a;
+    }
+
+    .piece-preview.white {
+      background: #fff;
+    }
+
+    .board-container {
+      background: #d4a56a;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(15, 36px);
+      grid-template-rows: repeat(15, 36px);
+      gap: 1px;
+      background: #8b6914;
+      padding: 1px;
+      border-radius: 4px;
+    }
+
+    .cell {
+      width: 36px;
+      height: 36px;
+      background: #d4a56a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cell:hover {
+      background: #c49a5a;
+    }
+
+    .cell::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background:
+        linear-gradient(to right, transparent 49%, #8b6914 49%, #8b6914 51%, transparent 51%),
+        linear-gradient(to bottom, transparent 49%, #8b6914 49%, #8b6914 51%, transparent 51%);
+      pointer-events: none;
+    }
+
+    .cell:hover::after {
+      content: '';
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      pointer-events: none;
+    }
+
+    .piece {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      position: relative;
+      z-index: 1;
+      box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .piece.black {
+      background: radial-gradient(circle at 30% 30%, #4a4a4a, #1a1a1a);
+    }
+
+    .piece.white {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #e0e0e0);
+    }
+
+    .piece.last {
+      box-shadow: 0 0 0 3px #3498db, 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      gap: 15px;
+    }
+
+    button {
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-restart {
+      background: #e74c3c;
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(231,76,60,0.4);
+    }
+
+    .btn-restart:hover {
+      box-shadow: 0 6px 20px rgba(231,76,60,0.6);
+    }
+
+    .win-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .win-modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #fff;
+      padding: 40px 60px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal-content h2 {
+      font-size: 2rem;
+      margin-bottom: 30px;
+      color: #2c3e50;
+    }
+
+    .win-piece {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .win-piece.black {
+      background: radial-gradient(circle at 30% 30%, #4a4a4a, #1a1a1a);
+    }
+
+    .win-piece.white {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #e0e0e0);
+    }
+  </style>
+</head>
+<body>
+  <h1>五子棋</h1>
+
+  <div class="game-info">
+    <div class="current-player status">
+      <span id="playerText">黑方回合</span>
+      <div class="piece-preview black" id="preview"></div>
+    </div>
+  </div>
+
+  <div class="board-container">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-restart" onclick="initGame()">重新开始</button>
+  </div>
+
+  <div class="win-modal" id="winModal">
+    <div class="modal-content">
+      <div class="win-piece" id="winPiece"></div>
+      <h2 id="winText">黑方获胜</h2>
+      <button class="btn-restart" onclick="initGame()">再来一局</button>
+    </div>
+  </div>
+
+  <script>
+    const BOARD_SIZE = 15;
+    let board = [];
+    let currentPlayer = 'black';
+    let gameOver = false;
+    let lastPiece = null;
+
+    function createBoard() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        for (let j = 0; j < BOARD_SIZE; j++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.row = i;
+          cell.dataset.col = j;
+          cell.addEventListener('click', () => handleClick(i, j));
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function initGame() {
+      board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+      currentPlayer = 'black';
+      gameOver = false;
+      lastPiece = null;
+      document.getElementById('winModal').classList.remove('show');
+      createBoard();
+      updatePlayerText();
+    }
+
+    function updatePlayerText() {
+      document.getElementById('playerText').textContent = currentPlayer === 'black' ? '黑方回合' : '白方回合';
+      document.getElementById('preview').className = `piece-preview ${currentPlayer}`;
+    }
+
+    function handleClick(row, col) {
+      if (gameOver || board[row][col]) return;
+
+      board[row][col] = currentPlayer;
+      renderPiece(row, col);
+
+      if (checkWin(row, col)) {
+        gameOver = true;
+        showWinModal();
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
+      updatePlayerText();
+    }
+
+    function renderPiece(row, col) {
+      const cells = document.querySelectorAll('.cell');
+      const cellIndex = row * BOARD_SIZE + col;
+      const cell = cells[cellIndex];
+
+      const piece = document.createElement('div');
+      piece.className = `piece ${board[row][col]}`;
+      if (lastPiece) {
+        lastPiece.classList.remove('last');
+      }
+      piece.classList.add('last');
+      lastPiece = piece;
+      cell.appendChild(piece);
+    }
+
+    function checkWin(row, col) {
+      const directions = [
+        [0, 1],
+        [1, 0],
+        [1, 1],
+        [1, -1]
+      ];
+
+      for (const [dr, dc] of directions) {
+        let count = 1;
+        count += countPieces(row, col, dr, dc);
+        count += countPieces(row, col, -dr, -dc);
+        if (count >= 5) return true;
+      }
+      return false;
+    }
+
+    function countPieces(row, col, dr, dc) {
+      let count = 0;
+      let r = row + dr;
+      let c = col + dc;
+      while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+        if (board[r][c] === currentPlayer) {
+          count++;
+          r += dr;
+          c += dc;
+        } else {
+          break;
+        }
+      }
+      return count;
+    }
+
+    function showWinModal() {
+      const modal = document.getElementById('winModal');
+      const winPiece = document.getElementById('winPiece');
+      const winText = document.getElementById('winText');
+
+      winPiece.className = `win-piece ${currentPlayer}`;
+      winText.textContent = currentPlayer === 'black' ? '黑方获胜' : '白方获胜';
+      modal.classList.add('show');
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
